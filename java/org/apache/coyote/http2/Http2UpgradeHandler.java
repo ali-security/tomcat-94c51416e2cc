@@ -1416,7 +1416,7 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
     }
 
 
-    private void close() {
+    void close() {
         ConnectionState previous = connectionState.getAndSet(ConnectionState.CLOSED);
         if (previous == ConnectionState.CLOSED) {
             // Already closed
@@ -2055,6 +2055,15 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
             getHpackDecoder().compareAndSetHeaderEmitter((Stream) current, HEADER_SINK);
         }
 
+        removeFromBackLog(original);
+    }
+
+
+    /*
+     * Removes the stream from the backlog along with its allocation request and returns any allocation it was granted
+     * but has not used to the connection window, so that window is available to the other streams.
+     */
+    void removeFromBackLog(AbstractNonZeroStream original) {
         int made;
         original.windowAllocationLock.lock();
         try {
